@@ -1,4 +1,4 @@
-import { Download, Pencil, Trash2, RotateCcw } from 'lucide-react';
+import { Download, Pencil, Trash2, RotateCcw, MapPin } from 'lucide-react';
 import {
   computeShelfLife,
   statusLabel,
@@ -97,15 +97,15 @@ export function TableView({
   onResetDemo,
 }: TableViewProps) {
   return (
-    <div className="flex h-full w-full flex-col bg-[#f6eee2] pt-14">
+    <div className="flex h-full min-h-0 w-full flex-col bg-[#f6eee2] pt-14">
       {/* Sub-header toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-900/10 bg-[#fffbf5]/70 px-6 py-3.5">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-amber-900/10 bg-[#fffbf5]/80 px-4 py-3 sm:px-6 sm:py-3.5">
         <div>
           <h2 className="text-sm font-bold text-stone-800">
-            R&amp;D Sample Ledger (2D Spreadsheet View)
+            R&amp;D Sample Ledger
           </h2>
           <p className="text-xs text-stone-500">
-            Click any row to inspect full details and live shelf-life timer
+            Tap any sample to inspect specs &amp; live shelf-life timer
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -116,23 +116,122 @@ export function TableView({
               title="Reset local demo dataset"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset Demo Data
+              <span className="hidden sm:inline">Reset Demo Data</span>
+              <span className="sm:hidden">Reset</span>
             </button>
           )}
           <button
             onClick={() => exportProductsToCsv(products)}
-            className="flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-amber-500"
+            className="flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-amber-500 sm:px-3.5"
           >
             <Download className="h-3.5 w-3.5" />
-            Export CSV / Excel
+            <span>Export CSV</span>
           </button>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="flex-1 overflow-auto px-6 py-4">
-        <div className="overflow-hidden rounded-2xl border border-amber-900/10 bg-white shadow-sm">
-          <table className="w-full min-w-[980px] border-collapse text-left text-xs">
+      {/* Scrollable Content */}
+      <div className="min-h-0 flex-1 overflow-y-auto scroll-smooth-touch px-3 py-3 pb-24 sm:px-6 sm:py-4">
+        {/* Mobile Card View (< md) */}
+        <div className="space-y-2.5 md:hidden">
+          {products.length === 0 ? (
+            <div className="rounded-2xl border border-amber-900/10 bg-white px-4 py-12 text-center text-sm text-stone-400">
+              No coffee samples match your current filters.
+            </div>
+          ) : (
+            products.map((p) => {
+              const metrics = computeShelfLife(p.shelf_date, p.shelf_life_days);
+              const isSelected = selectedId === p.id;
+              const statusClasses = {
+                fresh: 'bg-emerald-50 text-emerald-700 border-emerald-600/25',
+                check_soon: 'bg-amber-50 text-amber-700 border-amber-600/25',
+                expired: 'bg-red-50 text-red-700 border-red-600/25',
+              }[metrics.status];
+
+              return (
+                <div
+                  key={p.id}
+                  onClick={() => onSelect(p)}
+                  className={`cursor-pointer rounded-2xl border p-3.5 shadow-2xs transition ${
+                    isSelected
+                      ? 'border-amber-500 bg-amber-50/90'
+                      : 'border-amber-900/10 bg-white active:bg-[#faf4eb]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-[10px] font-mono-tech text-stone-500">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
+                          style={{ backgroundColor: p.color || '#d8a46f' }}
+                        />
+                        <MapPin className="h-2.5 w-2.5 text-amber-600" />
+                        <span>
+                          {p.shelf_name || 'Main Shelf'} · R{p.shelf_row}·S{p.shelf_slot}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-sm font-bold text-stone-800">
+                        {p.product_name}
+                      </p>
+                      <p className="truncate text-xs text-stone-500">
+                        {p.origin || 'R&D Sample'} · {p.weight || '—'}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusClasses}`}
+                    >
+                      {statusLabel(metrics.status)}
+                    </span>
+                  </div>
+
+                  {p.taste && (
+                    <p className="mt-2 line-clamp-1 text-xs text-stone-500">
+                      {p.taste}
+                    </p>
+                  )}
+
+                  <div className="mt-2.5 flex items-center justify-between border-t border-amber-900/8 pt-2 text-[11px] font-mono-tech">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-semibold text-amber-700">
+                        {p.price || '—'}
+                      </span>
+                      <span className="text-stone-400">·</span>
+                      <span className="text-stone-600">
+                        {metrics.formattedElapsed} ({metrics.formattedRemaining})
+                      </span>
+                    </div>
+
+                    {isEditMode && (
+                      <div
+                        className="flex items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          onClick={() => onEdit(p)}
+                          className="rounded-lg p-1.5 text-stone-500 hover:bg-amber-100 hover:text-amber-700"
+                          title="Edit"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          onClick={() => onDelete(p)}
+                          className="rounded-lg p-1.5 text-stone-500 hover:bg-red-50 hover:text-red-600"
+                          title="Delete"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Spreadsheet Table (>= md) */}
+        <div className="hidden overflow-x-auto rounded-2xl border border-amber-900/10 bg-white shadow-sm md:block">
+          <table className="w-full min-w-[960px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-amber-900/10 bg-[#faf4eb] text-[11px] font-semibold uppercase tracking-wider text-stone-500">
                 <th className="px-4 py-3">Pos</th>

@@ -172,7 +172,7 @@ export function App() {
   );
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#f6eee2] text-stone-800">
+    <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#f6eee2] text-stone-800">
       <TopBar
         viewMode={viewMode}
         onViewModeChange={setViewMode}

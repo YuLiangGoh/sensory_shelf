@@ -52,10 +52,15 @@ export function ProductDrawer({
   return (
     <aside
       aria-label="Coffee product details"
-      className="fixed right-0 top-14 bottom-0 z-30 flex w-full max-w-[420px] flex-col border-l border-amber-900/10 bg-[#fffcf7]/96 shadow-2xl backdrop-blur-xl transition-transform"
+      className="fixed bottom-0 left-0 right-0 z-30 flex max-h-[74dvh] w-full flex-col rounded-t-3xl border-t border-amber-900/12 bg-[#fffcf7]/97 shadow-2xl backdrop-blur-xl transition-transform sm:left-auto sm:top-14 sm:max-h-none sm:max-w-[420px] sm:rounded-none sm:border-l sm:border-t-0"
     >
+      {/* Mobile bottom-sheet grabber pill */}
+      <div className="flex justify-center pt-2.5 sm:hidden">
+        <div className="h-1 w-10 rounded-full bg-amber-900/20" />
+      </div>
+
       {/* Header */}
-      <div className="flex items-start justify-between gap-3 border-b border-amber-900/10 px-5 py-4">
+      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-amber-900/10 px-4 py-3 sm:px-5 sm:py-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tech text-amber-700">
             <span className="rounded-md bg-amber-100 px-1.5 py-0.5 font-semibold">
@@ -82,7 +87,7 @@ export function ProductDrawer({
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto scroll-smooth-touch px-4 py-4 sm:px-5">
         {/* Product Photo Preview */}
         {product.image_url ? (
           <div className="relative overflow-hidden rounded-2xl border border-amber-900/10 bg-stone-100">
@@ -173,7 +178,7 @@ export function ProductDrawer({
       </div>
 
       {/* Action Footer */}
-      <div className="border-t border-amber-900/10 bg-[#faf4eb] px-5 py-3.5">
+      <div className="shrink-0 border-t border-amber-900/10 bg-[#faf4eb] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-3.5">
         {isEditMode ? (
           <div className="flex items-center gap-2.5">
             <button

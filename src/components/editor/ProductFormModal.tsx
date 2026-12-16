@@ -185,10 +185,10 @@ export function ProductFormModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/45 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-amber-900/12 bg-[#fffcf7] shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/45 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-amber-900/12 bg-[#fffcf7] shadow-2xl sm:rounded-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-amber-900/10 px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-amber-900/10 px-4 py-3.5 sm:px-6 sm:py-4">
           <div>
             <h2 className="text-base font-bold text-stone-800">
               {editingProduct ? 'Edit Coffee Sample' : 'Add Coffee Sample to Shelf'}
@@ -206,7 +206,10 @@ export function ProductFormModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+        <form
+          onSubmit={handleSubmit}
+          className="min-h-0 flex-1 space-y-5 overflow-y-auto scroll-smooth-touch px-4 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5"
+        >
           {/* Row 1: Name + Batch */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">

@@ -65,7 +65,7 @@ export function ShelfSwitcher({
       )}
 
       {/* Bottom Floating Shelf Pill Dock */}
-      <div className="fixed bottom-4 left-1/2 z-20 flex max-w-[92vw] -translate-x-1/2 items-center gap-1.5 rounded-full border border-amber-900/12 bg-[#fffcf7]/92 p-1.5 shadow-xl backdrop-blur-xl">
+      <div className="fixed bottom-3 left-1/2 z-20 flex max-w-[94vw] -translate-x-1/2 items-center gap-1 rounded-full border border-amber-900/12 bg-[#fffcf7]/94 p-1.5 shadow-xl backdrop-blur-xl sm:bottom-4 sm:gap-1.5">
         {shelves.length > 1 && (
           <button
             type="button"

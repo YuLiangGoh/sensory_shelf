@@ -37,10 +37,19 @@ function CameraRig({
   resetSignal: number;
 }) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const isAnimatingRef = useRef(false);
   const goalPos = useRef(new THREE.Vector3(0, 1.15, 9.7));
   const goalTarget = useRef(new THREE.Vector3(0, 0.78, 0));
+
+  const aspect = size.width / Math.max(1, size.height);
+  const isPortrait = aspect < 0.95;
+
+  // Automatically compute distance so all 6 slots (8.4 units wide) fit cleanly on both desktop and portrait phones
+  const overviewZ = useMemo(() => {
+    if (aspect >= 1.35) return 9.7;
+    return Math.min(30, Math.max(9.7, 13.0 / Math.max(0.42, aspect)));
+  }, [aspect]);
 
   useEffect(() => {
     if (selectedProduct) {
@@ -49,19 +58,26 @@ function CameraRig({
         selectedProduct.shelf_slot,
         selectedOffsetX
       );
-      goalTarget.current.set(sx + 0.55, sy + 0.45, sz);
-      goalPos.current.set(sx + 0.75, sy + 0.72, sz + 2.75);
+      if (isPortrait) {
+        // Mobile: center horizontally and frame product in upper half above the bottom sheet
+        goalTarget.current.set(sx, sy + 0.12, sz);
+        goalPos.current.set(sx, sy + 0.45, sz + 3.4);
+      } else {
+        // Desktop: offset slightly right to leave room for the right-hand inspector drawer
+        goalTarget.current.set(sx + 0.55, sy + 0.45, sz);
+        goalPos.current.set(sx + 0.75, sy + 0.72, sz + 2.75);
+      }
       isAnimatingRef.current = true;
     } else {
       goalTarget.current.set(activeOffsetX, 0.78, 0);
-      goalPos.current.set(activeOffsetX, 1.15, 9.7);
+      goalPos.current.set(activeOffsetX, isPortrait ? 1.05 : 1.15, overviewZ);
       isAnimatingRef.current = true;
     }
-  }, [activeOffsetX, selectedProduct, selectedOffsetX, resetSignal]);
+  }, [activeOffsetX, selectedProduct, selectedOffsetX, resetSignal, isPortrait, overviewZ]);
 
   useFrame((_, delta) => {
     if (!isAnimatingRef.current || !controlsRef.current) return;
-    const t = Math.min(1, delta * 4.8);
+    const t = Math.min(1, delta * 5.2);
     camera.position.lerp(goalPos.current, t);
     controlsRef.current.target.lerp(goalTarget.current, t);
     controlsRef.current.update();
@@ -79,13 +95,22 @@ function CameraRig({
       ref={controlsRef}
       makeDefault
       enableDamping
-      dampingFactor={0.08}
+      dampingFactor={0.07}
+      enablePan
+      screenSpacePanning
+      rotateSpeed={isPortrait ? 0.65 : 0.75}
+      zoomSpeed={0.9}
+      panSpeed={0.85}
       minDistance={2.2}
-      maxDistance={13.5}
+      maxDistance={34}
       maxPolarAngle={Math.PI / 1.85}
       minPolarAngle={Math.PI / 4}
       minAzimuthAngle={-Math.PI / 3}
       maxAzimuthAngle={Math.PI / 3}
+      touches={{
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN,
+      }}
       onStart={() => {
         isAnimatingRef.current = false;
       }}
@@ -130,15 +155,15 @@ export function ShelfScene({
     : activeOffsetX;
 
   return (
-    <div className="relative h-full w-full bg-[radial-gradient(ellipse_at_top,_#fffaf2_0%,_#f2e7d8_65%,_#e8dac7_100%)]">
+    <div className="relative h-full w-full touch-none bg-[radial-gradient(ellipse_at_top,_#fffaf2_0%,_#f2e7d8_65%,_#e8dac7_100%)]">
       <Canvas
         shadows
         dpr={[1, 2]}
-        camera={{ position: [0, 1.15, 9.7], fov: 38, near: 0.1, far: 80 }}
+        camera={{ position: [0, 1.15, 9.7], fov: 38, near: 0.1, far: 120 }}
         onPointerMissed={() => onSelectProduct(null)}
       >
         <color attach="background" args={['#f6eee2']} />
-        <fog attach="fog" args={['#f6eee2', 22, 55]} />
+        <fog attach="fog" args={['#f6eee2', 36, 95]} />
 
         {/* Bright Sunlit Cafe Daylight Rig */}
         <ambientLight intensity={0.85} color="#fff9f0" />
@@ -223,6 +248,8 @@ export function ShelfScene({
       {/* Bottom-left subtle camera hint */}
       <div className="pointer-events-none absolute bottom-4 left-4 hidden items-center gap-2.5 rounded-full border border-amber-900/10 bg-white/80 px-3.5 py-1.5 text-[11px] text-stone-600 shadow-sm backdrop-blur-md xl:flex">
         <span>Drag to orbit</span>
+        <span className="text-stone-300">•</span>
+        <span>Scroll to zoom</span>
         <span className="text-stone-300">•</span>
         <span>← / → to glide shelves</span>
       </div>
