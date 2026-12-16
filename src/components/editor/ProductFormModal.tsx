@@ -1,9 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { X, Loader2, Save, MapPin } from 'lucide-react';
 import {
-  COLOR_PRESETS,
   DEFAULT_SHELF_NAME,
-  PACKAGING_OPTIONS,
   SHELF_ROWS,
   SHELF_SLOTS,
   STORAGE_OPTIONS,
@@ -13,8 +11,8 @@ import {
   type ShelfConfig,
   type StorageCondition,
 } from '../../types/coffee';
-import type { CompressedImage } from '../../services/imageUtils';
-import { ImageUploader } from './ImageUploader';
+import { parseImageUrls, serializeImageUrls } from '../../services/imageUtils';
+import { ImageUploader, type EditableImageItem } from './ImageUploader';
 
 interface ProductFormModalProps {
   isOpen: boolean;
@@ -63,15 +61,13 @@ export function ProductFormModal({
   const [shelfName, setShelfName] = useState(DEFAULT_SHELF_NAME);
   const [shelfRow, setShelfRow] = useState(1);
   const [shelfSlot, setShelfSlot] = useState(1);
-  const [imageUrl, setImageUrl] = useState('');
-  const [compressedImg, setCompressedImg] = useState<CompressedImage | null>(null);
+  const [imageItems, setImageItems] = useState<EditableImageItem[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setError(null);
-    setCompressedImg(null);
 
     if (editingProduct) {
       setProductName(editingProduct.product_name);
@@ -90,7 +86,14 @@ export function ProductFormModal({
       setShelfName(editingProduct.shelf_name || DEFAULT_SHELF_NAME);
       setShelfRow(editingProduct.shelf_row);
       setShelfSlot(editingProduct.shelf_slot);
-      setImageUrl(editingProduct.image_url);
+      const existingUrls = parseImageUrls(editingProduct.image_urls ?? editingProduct.image_url);
+      setImageItems(
+        existingUrls.map((url, idx) => ({
+          id: `existing_${idx}_${url.slice(-12)}`,
+          previewUrl: url,
+          remoteUrl: url,
+        }))
+      );
     } else {
       const targetShelf = initialSlot?.shelfName || activeShelfName || DEFAULT_SHELF_NAME;
       let defaultRow = initialSlot?.row ?? 1;
@@ -127,7 +130,7 @@ export function ProductFormModal({
       setShelfName(targetShelf);
       setShelfRow(defaultRow);
       setShelfSlot(defaultSlot);
-      setImageUrl('');
+      setImageItems([]);
     }
   }, [isOpen, editingProduct, initialSlot, activeShelfName, allProducts]);
 
@@ -152,6 +155,21 @@ export function ProductFormModal({
     setSaving(true);
     setError(null);
     try {
+      const orderedUrls = imageItems.map((item) => item.remoteUrl ?? '__NEW_IMAGE__');
+      const newImages = imageItems
+        .filter((item) => Boolean(item.compressed))
+        .map((item) => ({
+          base64: item.compressed!.base64,
+          mimeType: item.compressed!.mimeType,
+          filename: item.compressed!.filename,
+        }));
+
+      // Keep legacy single-image fields populated for backwards compatibility
+      const existingRemoteOnly = imageItems
+        .map((item) => item.remoteUrl)
+        .filter((u): u is string => Boolean(u));
+      const firstNew = newImages[0];
+
       await onSave({
         id: editingProduct?.id,
         product_name: productName.trim(),
@@ -170,10 +188,12 @@ export function ProductFormModal({
         shelf_name: shelfName || DEFAULT_SHELF_NAME,
         shelf_row: shelfRow,
         shelf_slot: shelfSlot,
-        image_url: compressedImg ? '' : imageUrl.trim(),
-        image_base64: compressedImg?.base64,
-        image_mime_type: compressedImg?.mimeType,
-        image_filename: compressedImg?.filename,
+        image_url: serializeImageUrls(existingRemoteOnly),
+        image_urls: orderedUrls,
+        new_images: newImages.length > 0 ? newImages : undefined,
+        image_base64: firstNew?.base64,
+        image_mime_type: firstNew?.mimeType,
+        image_filename: firstNew?.filename,
         updated_by: editorName || 'R&D Team',
       });
       onClose();
@@ -239,78 +259,8 @@ export function ProductFormModal({
             </div>
           </div>
 
-          {/* 3D Cute Object Picker (8 options) */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-stone-700">
-              3D Shelf Object Style
-            </label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {PACKAGING_OPTIONS.map((opt) => {
-                const active = packagingType === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setPackagingType(opt.value)}
-                    className={`rounded-xl border px-3 py-2 text-left transition ${
-                      active
-                        ? 'border-amber-600 bg-amber-50 text-amber-950 shadow-2xs'
-                        : 'border-amber-900/12 bg-white text-stone-700 hover:border-amber-500/60'
-                    }`}
-                  >
-                    <p className="text-xs font-bold">{opt.label}</p>
-                    <p className="mt-0.5 text-[10px] leading-tight text-stone-500">
-                      {opt.desc}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 3D Object Color Picker (Presets + Custom Hex) */}
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <label className="text-xs font-semibold text-stone-700">
-                3D Object Color
-              </label>
-              <span className="font-mono-tech text-[11px] text-stone-500">
-                {color.toUpperCase()}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-900/10 bg-[#faf4eb] p-2.5">
-              {COLOR_PRESETS.map((preset) => {
-                const active = color.toLowerCase() === preset.hex.toLowerCase();
-                return (
-                  <button
-                    key={preset.hex}
-                    type="button"
-                    onClick={() => setColor(preset.hex)}
-                    title={preset.name}
-                    className={`h-7 w-7 rounded-full border-2 transition ${
-                      active
-                        ? 'scale-110 border-stone-900 ring-2 ring-amber-400/70'
-                        : 'border-white shadow-xs hover:scale-105'
-                    }`}
-                    style={{ backgroundColor: preset.hex }}
-                  />
-                );
-              })}
-              {/* Custom color wheel picker */}
-              <label
-                title="Pick any custom color"
-                className="ml-auto flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-900/15 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700 hover:bg-amber-50"
-              >
-                <input
-                  type="color"
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
-                  className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
-                />
-                <span>Custom</span>
-              </label>
-            </div>
-          </div>
+          {/* Product Photo Uploader (hero visual on the shelf) */}
+          <ImageUploader items={imageItems} onChange={setImageItems} />
 
           {/* Core Specs */}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -487,13 +437,6 @@ export function ProductFormModal({
               ))}
             </div>
           </div>
-
-          {/* Photo Uploader */}
-          <ImageUploader
-            currentUrl={imageUrl}
-            onImageCompressed={setCompressedImg}
-            onUrlChange={setImageUrl}
-          />
 
           {/* R&D Remarks */}
           <div>

@@ -1,9 +1,11 @@
-import { Download, Pencil, Trash2, RotateCcw, MapPin } from 'lucide-react';
+import { Download, Pencil, Trash2, RotateCcw, MapPin, Coffee } from 'lucide-react';
 import {
   computeShelfLife,
   statusLabel,
   type CoffeeProduct,
 } from '../../types/coffee';
+import { parseImageUrls } from '../../services/imageUtils';
+import { ProductImage } from '../common/ProductImage';
 
 interface TableViewProps {
   products: CoffeeProduct[];
@@ -158,24 +160,44 @@ export function TableView({
                       : 'border-amber-900/10 bg-white active:bg-[#faf4eb]'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-[10px] font-mono-tech text-stone-500">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
-                          style={{ backgroundColor: p.color || '#d8a46f' }}
-                        />
-                        <MapPin className="h-2.5 w-2.5 text-amber-600" />
-                        <span>
-                          {p.shelf_name || 'Main Shelf'} · R{p.shelf_row}·S{p.shelf_slot}
-                        </span>
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-900/10 bg-[#f6eee2]">
+                        {(() => {
+                          const imgs = parseImageUrls(p.image_urls ?? p.image_url);
+                          if (imgs.length === 0) {
+                            return <Coffee className="h-4 w-4 text-amber-600/60" />;
+                          }
+                          return (
+                            <>
+                              <ProductImage
+                                src={imgs[0]}
+                                alt={p.product_name}
+                                className="h-full w-full object-contain p-0.5"
+                              />
+                              {imgs.length > 1 && (
+                                <span className="absolute bottom-0.5 right-0.5 rounded bg-stone-900/75 px-1 font-mono-tech text-[8px] font-bold text-white">
+                                  +{imgs.length - 1}
+                                </span>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
-                      <p className="mt-1 truncate text-sm font-bold text-stone-800">
-                        {p.product_name}
-                      </p>
-                      <p className="truncate text-xs text-stone-500">
-                        {p.origin || 'R&D Sample'} · {p.weight || '—'}
-                      </p>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 font-mono-tech text-[10px] text-stone-500">
+                          <MapPin className="h-2.5 w-2.5 text-amber-600" />
+                          <span>
+                            {p.shelf_name || 'Main Shelf'} · R{p.shelf_row}·S{p.shelf_slot}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-sm font-bold text-stone-800">
+                          {p.product_name}
+                        </p>
+                        <p className="truncate text-xs text-stone-500">
+                          {p.origin || 'R&D Sample'} · {p.weight || '—'}
+                        </p>
+                      </div>
                     </div>
                     <span
                       className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusClasses}`}
@@ -236,7 +258,7 @@ export function TableView({
               <tr className="border-b border-amber-900/10 bg-[#faf4eb] text-[11px] font-semibold uppercase tracking-wider text-stone-500">
                 <th className="px-4 py-3">Pos</th>
                 <th className="px-4 py-3">Product &amp; Batch</th>
-                <th className="px-4 py-3">Object</th>
+                <th className="px-4 py-3">Photo</th>
                 <th className="px-4 py-3">Weight</th>
                 <th className="px-4 py-3">Price</th>
                 <th className="px-4 py-3">Origin</th>
@@ -289,8 +311,29 @@ export function TableView({
                           {p.batch_code || '—'}
                         </p>
                       </td>
-                      <td className="px-4 py-3 capitalize text-stone-600">
-                        {p.packaging_type}
+                      <td className="px-4 py-2.5">
+                        <div className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-amber-900/10 bg-[#f6eee2]">
+                          {(() => {
+                            const imgs = parseImageUrls(p.image_urls ?? p.image_url);
+                            if (imgs.length === 0) {
+                              return <Coffee className="h-4 w-4 text-amber-600/60" />;
+                            }
+                            return (
+                              <>
+                                <ProductImage
+                                  src={imgs[0]}
+                                  alt={p.product_name}
+                                  className="h-full w-full object-contain p-0.5"
+                                />
+                                {imgs.length > 1 && (
+                                  <span className="absolute bottom-0.5 right-0.5 rounded bg-stone-900/75 px-1 font-mono-tech text-[8px] font-bold text-white">
+                                    +{imgs.length - 1}
+                                  </span>
+                                )}
+                              </>
+                            );
+                          })()}
+                        </div>
                       </td>
                       <td className="px-4 py-3 font-mono-tech text-stone-600">
                         {p.weight || '—'}

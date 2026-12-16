@@ -126,13 +126,23 @@ export interface CoffeeProduct {
   shelf_name: string; // Shelf category / unit name (e.g. "Main Shelf", "Cold Brew")
   shelf_row: number; // 1 (top) to 3 (bottom)
   shelf_slot: number; // 1 (left) to 6 (right)
-  image_url: string;
+  image_url: string; // Serialized URL or JSON array of URLs for Google Sheets compatibility
+  image_urls?: string[]; // Parsed list of all product image URLs (first is cover)
   updated_by: string;
   updated_at: string; // ISO timestamp
 }
 
-export type CoffeeProductInput = Omit<CoffeeProduct, 'id' | 'updated_at'> & {
+export interface NewImageUpload {
+  base64: string;
+  mimeType: string;
+  filename: string;
+}
+
+export type CoffeeProductInput = Omit<CoffeeProduct, 'id' | 'updated_at' | 'image_urls'> & {
   id?: string;
+  image_urls?: string[]; // Ordered list of existing URLs to keep (or placeholders replaced by new_images)
+  new_images?: NewImageUpload[]; // Newly uploaded compressed images to push to Google Drive
+  /** Legacy single-image fields kept for backwards compatibility with older Apps Script deployments */
   image_base64?: string;
   image_mime_type?: string;
   image_filename?: string;

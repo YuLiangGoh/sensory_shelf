@@ -3,6 +3,7 @@ import {
   type CoffeeProduct,
   type CoffeeProductInput,
 } from '../types/coffee';
+import { parseImageUrls, serializeImageUrls } from './imageUtils';
 
 const APPS_SCRIPT_URL = (import.meta.env.VITE_APPS_SCRIPT_URL as string | undefined)?.trim() || '';
 const DEMO_PASSCODE = (import.meta.env.VITE_DEMO_PASSCODE as string | undefined)?.trim() || 'RD2026';
@@ -284,9 +285,31 @@ export async function upsertShelfProduct(
     const items = readLocalStore();
     const nowIso = new Date().toISOString();
     const id = input.id || `cof_${Date.now().toString(36)}`;
-    const imageUrl = input.image_base64
-      ? `data:${input.image_mime_type || 'image/jpeg'};base64,${input.image_base64}`
-      : input.image_url;
+
+    // Resolve ordered multi-image list for local demo mode
+    const existingUrls = input.image_urls ?? parseImageUrls(input.image_url);
+    const uploadedDataUrls = (input.new_images || []).map(
+      (img) => `data:${img.mimeType || 'image/jpeg'};base64,${img.base64}`
+    );
+    let uploadCursor = 0;
+    const mergedUrls: string[] = [];
+    for (const u of existingUrls) {
+      if (u === '__NEW_IMAGE__') {
+        const nextUrl = uploadedDataUrls[uploadCursor++];
+        if (nextUrl) mergedUrls.push(nextUrl);
+      } else if (u.trim()) {
+        mergedUrls.push(u.trim());
+      }
+    }
+    while (uploadCursor < uploadedDataUrls.length) {
+      mergedUrls.push(uploadedDataUrls[uploadCursor++]);
+    }
+    if (mergedUrls.length === 0 && input.image_base64) {
+      mergedUrls.push(
+        `data:${input.image_mime_type || 'image/jpeg'};base64,${input.image_base64}`
+      );
+    }
+    const serializedImageUrl = serializeImageUrls(mergedUrls);
 
     const record: CoffeeProduct = {
       id,
@@ -306,7 +329,8 @@ export async function upsertShelfProduct(
       shelf_name: (input.shelf_name || DEFAULT_SHELF_NAME).trim() || DEFAULT_SHELF_NAME,
       shelf_row: Number(input.shelf_row) || 1,
       shelf_slot: Number(input.shelf_slot) || 1,
-      image_url: imageUrl,
+      image_url: serializedImageUrl,
+      image_urls: mergedUrls,
       updated_by: input.updated_by || 'R&D Team',
       updated_at: nowIso,
     };
@@ -404,6 +428,8 @@ function normalizeProduct(raw: Record<string, unknown>): CoffeeProduct {
     ? (storage as CoffeeProduct['storage_condition'])
     : 'Ambient 25°C';
 
+  const parsedUrls = parseImageUrls(raw.image_urls ?? raw.image_url);
+
   return {
     id: String(raw.id || ''),
     product_name: String(raw.product_name || 'Untitled Coffee'),
@@ -422,7 +448,8 @@ function normalizeProduct(raw: Record<string, unknown>): CoffeeProduct {
     shelf_name: String(raw.shelf_name || DEFAULT_SHELF_NAME).trim() || DEFAULT_SHELF_NAME,
     shelf_row: Math.min(3, Math.max(1, Number(raw.shelf_row) || 1)),
     shelf_slot: Math.min(6, Math.max(1, Number(raw.shelf_slot) || 1)),
-    image_url: String(raw.image_url || ''),
+    image_url: serializeImageUrls(parsedUrls),
+    image_urls: parsedUrls,
     updated_by: String(raw.updated_by || ''),
     updated_at: String(raw.updated_at || new Date().toISOString()),
   };

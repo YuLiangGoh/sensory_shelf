@@ -59,13 +59,13 @@ function CameraRig({
         selectedOffsetX
       );
       if (isPortrait) {
-        // Mobile: center horizontally and frame product in upper half above the bottom sheet
-        goalTarget.current.set(sx, sy + 0.12, sz);
-        goalPos.current.set(sx, sy + 0.45, sz + 3.4);
+        // Mobile: center horizontally and frame floating card in upper half above the bottom sheet
+        goalTarget.current.set(sx, sy + 0.34, sz);
+        goalPos.current.set(sx, sy + 0.56, sz + 3.85);
       } else {
         // Desktop: offset slightly right to leave room for the right-hand inspector drawer
-        goalTarget.current.set(sx + 0.55, sy + 0.45, sz);
-        goalPos.current.set(sx + 0.75, sy + 0.72, sz + 2.75);
+        goalTarget.current.set(sx + 0.62, sy + 0.56, sz);
+        goalPos.current.set(sx + 0.78, sy + 0.72, sz + 3.25);
       }
       isAnimatingRef.current = true;
     } else {
