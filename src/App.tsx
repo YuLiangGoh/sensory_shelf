@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Coffee, Loader2 } from 'lucide-react';
 import {
   computeShelfLife,
   DEFAULT_SHELF_NAME,
@@ -196,6 +196,47 @@ export function App() {
           setResetSignal((n) => n + 1);
         }}
       />
+
+      {/* Loading Overlay (initial fetch) & Syncing Pill (refresh/save) */}
+      {syncState === 'loading' && products.length === 0 && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center bg-[#f6eee2]/55 backdrop-blur-[2px]"
+        >
+          <div className="flex flex-col items-center gap-3 rounded-3xl border border-amber-900/12 bg-[#fffcf7]/95 px-7 py-5 shadow-xl">
+            <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+              <Coffee className="h-6 w-6" />
+              <Loader2 className="absolute -right-1 -top-1 h-4 w-4 animate-spin text-amber-600" />
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-bold text-stone-800">
+                Loading Sensory Shelf…
+              </p>
+              <p className="mt-0.5 text-xs text-stone-500">
+                {isLive
+                  ? 'Fetching samples from Google Sheets'
+                  : 'Preparing demo coffee samples'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {((syncState === 'loading' && products.length > 0) || syncState === 'saving') && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed left-1/2 top-16 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-amber-900/12 bg-[#fffcf7]/95 px-4 py-1.5 text-xs font-semibold text-stone-700 shadow-lg backdrop-blur-md"
+        >
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-600" />
+          <span>
+            {syncState === 'saving'
+              ? 'Saving to Google Sheets…'
+              : 'Syncing shelf data…'}
+          </span>
+        </div>
+      )}
 
       {/* Error Toast */}
       {error && (
