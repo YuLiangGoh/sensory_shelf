@@ -4,5 +4,6 @@ dist
 .env.local
 doc/
 .vercel/
+.playwright-mcp/
 .DS_Store
 *.log

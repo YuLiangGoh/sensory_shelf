@@ -2,6 +2,8 @@
 
 An interactive 3D coffee sample tracker built for Food Tech R&D teams. Organize samples across multiple themed cafe shelves, inspect sensory notes and live shelf-life countdowns, and sync data directly to Google Sheets + Google Drive with zero backend servers.
 
+![Sensory Shelf 3D Preview](./assets/preview-3d.png)
+
 ## What's Included
 
 - **Interactive 3D Cafe Shelf** — Bright Scandinavian sunlit studio with smooth orbit/zoom camera controls, soft shadows, and live LED status beacons (`Fresh`, `Check Soon`, `Expired`) beneath every slot.
