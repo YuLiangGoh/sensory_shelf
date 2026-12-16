@@ -149,6 +149,13 @@ export function ShelfScene({
     return map;
   }, [products]);
 
+  const isMobile = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 768 || navigator.maxTouchPoints > 0),
+    []
+  );
+
   const activeOffsetX = shelfOffsetMap.get(activeShelfName) ?? 0;
   const selectedOffsetX = selectedProduct
     ? (shelfOffsetMap.get(selectedProduct.shelf_name || DEFAULT_SHELF_NAME) ?? 0)
@@ -157,8 +164,12 @@ export function ShelfScene({
   return (
     <div className="relative h-full w-full touch-none bg-[radial-gradient(ellipse_at_top,_#fffaf2_0%,_#f2e7d8_65%,_#e8dac7_100%)]">
       <Canvas
-        shadows
-        dpr={[1, 2]}
+        shadows={isMobile ? 'basic' : 'percentage'}
+        dpr={isMobile ? [1, 1.5] : [1, 2]}
+        gl={{
+          antialias: true,
+          powerPreference: 'high-performance',
+        }}
         camera={{ position: [0, 1.15, 9.7], fov: 38, near: 0.1, far: 120 }}
         onPointerMissed={() => onSelectProduct(null)}
       >
@@ -173,7 +184,7 @@ export function ShelfScene({
           intensity={1.35}
           color="#fff6e8"
           castShadow
-          shadow-mapSize={[1024, 1024]}
+          shadow-mapSize={isMobile ? [512, 512] : [1024, 1024]}
           shadow-camera-near={1}
           shadow-camera-far={26}
           shadow-camera-left={-8}
@@ -185,7 +196,11 @@ export function ShelfScene({
         <directionalLight position={[activeOffsetX - 5, 4, 5]} intensity={0.55} color="#eef6ff" />
 
         <Suspense fallback={null}>
-          <Environment preset="apartment" environmentIntensity={0.35} />
+          <Environment
+            preset="apartment"
+            resolution={isMobile ? 64 : 128}
+            environmentIntensity={0.35}
+          />
 
           {/* Side-by-Side Cafe Wall Shelves */}
           {shelves.map((shelf, idx) => {
@@ -227,12 +242,15 @@ export function ShelfScene({
             );
           })}
 
+          {/* Baked once (frames=1) instead of re-rendering every frame — huge mobile FPS win */}
           <ContactShadows
             position={[activeOffsetX, -1.7, 0]}
+            frames={1}
+            resolution={isMobile ? 128 : 256}
             opacity={0.28}
             color="#8c6d4e"
             scale={18}
-            blur={2.6}
+            blur={2.4}
             far={4}
           />
         </Suspense>

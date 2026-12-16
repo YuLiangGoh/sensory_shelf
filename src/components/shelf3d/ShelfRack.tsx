@@ -97,21 +97,21 @@ export function ShelfRack({
       {uprightsX.map((x, idx) => (
         <group key={idx} position={[x, 0.85, 0]}>
           <mesh position={[0, 0, SHELF_DEPTH / 2 - 0.08]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.045, 0.045, 5.25, 20]} />
+            <cylinderGeometry args={[0.045, 0.045, 5.25, 12]} />
             <meshStandardMaterial color={theme.post} roughness={0.45} metalness={0.05} />
           </mesh>
           <mesh position={[0, 0, -SHELF_DEPTH / 2 + 0.08]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.045, 0.045, 5.25, 20]} />
+            <cylinderGeometry args={[0.045, 0.045, 5.25, 12]} />
             <meshStandardMaterial color={theme.post} roughness={0.45} metalness={0.05} />
           </mesh>
           {[-2.63, 2.63].map((yPos, j) => (
             <group key={j}>
               <mesh position={[0, yPos, SHELF_DEPTH / 2 - 0.08]} castShadow>
-                <sphereGeometry args={[0.055, 16, 16]} />
+                <sphereGeometry args={[0.055, 10, 10]} />
                 <meshStandardMaterial color={theme.finial} roughness={0.5} />
               </mesh>
               <mesh position={[0, yPos, -SHELF_DEPTH / 2 + 0.08]} castShadow>
-                <sphereGeometry args={[0.055, 16, 16]} />
+                <sphereGeometry args={[0.055, 10, 10]} />
                 <meshStandardMaterial color={theme.finial} roughness={0.5} />
               </mesh>
             </group>
@@ -129,7 +129,7 @@ export function ShelfRack({
       <RoundedBox
         args={[SHELF_WIDTH - 0.16, 5.15, 0.06]}
         radius={0.03}
-        smoothness={4}
+        smoothness={2}
         position={[0, 0.85, -SHELF_DEPTH / 2 - 0.03]}
         receiveShadow
       >
@@ -140,7 +140,7 @@ export function ShelfRack({
       <RoundedBox
         args={[SHELF_WIDTH, 0.1, SHELF_DEPTH]}
         radius={0.035}
-        smoothness={4}
+        smoothness={2}
         position={[0, 3.35, 0]}
         castShadow
         receiveShadow
@@ -158,7 +158,7 @@ export function ShelfRack({
             <RoundedBox
               args={[SHELF_WIDTH - 0.08, PLANK_THICKNESS, SHELF_DEPTH]}
               radius={0.035}
-              smoothness={4}
+              smoothness={2}
               position={[0, plankCenterY, 0]}
               castShadow
               receiveShadow
@@ -188,7 +188,7 @@ export function ShelfRack({
               return (
                 <group key={key} position={[sx, sy + 0.004, sz]}>
                   <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-                    <circleGeometry args={[0.37, 32]} />
+                    <circleGeometry args={[0.37, 20]} />
                     <meshStandardMaterial
                       color={
                         isEditMode && isActive && !isOccupied && isHovered
@@ -218,7 +218,7 @@ export function ShelfRack({
                       }}
                     >
                       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}>
-                        <ringGeometry args={[0.32, 0.37, 32]} />
+                        <ringGeometry args={[0.32, 0.37, 24]} />
                         <meshBasicMaterial
                           color={isHovered ? '#d97706' : '#e08e45'}
                           transparent
@@ -249,7 +249,7 @@ export function ShelfRack({
       <RoundedBox
         args={[SHELF_WIDTH, 0.14, SHELF_DEPTH + 0.08]}
         radius={0.04}
-        smoothness={4}
+        smoothness={2}
         position={[0, -1.62, 0]}
         receiveShadow
         castShadow

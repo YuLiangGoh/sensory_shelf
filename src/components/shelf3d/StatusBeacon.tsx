@@ -13,13 +13,11 @@ export function StatusBeacon({ status, position }: StatusBeaconProps) {
   const color = statusColorHex(status);
 
   useFrame(({ clock }) => {
-    if (!matRef.current) return;
+    if (!matRef.current || status === 'fresh') return;
     if (status === 'expired') {
       matRef.current.emissiveIntensity = 0.55 + Math.sin(clock.elapsedTime * 4.5) * 0.4;
     } else if (status === 'check_soon') {
       matRef.current.emissiveIntensity = 0.45 + Math.sin(clock.elapsedTime * 2.4) * 0.25;
-    } else {
-      matRef.current.emissiveIntensity = 0.35;
     }
   });
 

@@ -113,13 +113,21 @@ export function CoffeeItem3D({
     const targetScale = isSelected ? 1.05 : hovered ? 1.03 : 1;
     const targetRotY = isSelected ? 0.25 : hovered ? 0.12 : 0;
 
-    groupRef.current.position.y = THREE.MathUtils.lerp(
-      groupRef.current.position.y,
-      targetY,
-      Math.min(1, delta * 9)
-    );
+    // Short-circuit when idle and already settled to save mobile CPU/battery
+    if (
+      !isSelected &&
+      !hovered &&
+      Math.abs(groupRef.current.position.y) < 0.001 &&
+      Math.abs(groupRef.current.scale.x - 1) < 0.001 &&
+      Math.abs(groupRef.current.rotation.y) < 0.001
+    ) {
+      return;
+    }
+
+    const step = Math.min(1, delta * 9);
+    groupRef.current.position.y = THREE.MathUtils.lerp(groupRef.current.position.y, targetY, step);
     groupRef.current.scale.setScalar(
-      THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, Math.min(1, delta * 9))
+      THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, step)
     );
     groupRef.current.rotation.y = THREE.MathUtils.lerp(
       groupRef.current.rotation.y,
@@ -245,12 +253,12 @@ function CoffeeBean({
     <group position={position} rotation={rotation} scale={scale}>
       {/* Left bean half */}
       <mesh position={[-0.011, 0, 0]} scale={[0.42, 1, 0.5]} castShadow>
-        <sphereGeometry args={[0.045, 14, 14]} />
+        <sphereGeometry args={[0.045, 10, 10]} />
         <meshStandardMaterial color={color} roughness={0.68} />
       </mesh>
       {/* Right bean half */}
       <mesh position={[0.011, 0, 0]} scale={[0.42, 1, 0.5]} castShadow>
-        <sphereGeometry args={[0.045, 14, 14]} />
+        <sphereGeometry args={[0.045, 10, 10]} />
         <meshStandardMaterial color={color} roughness={0.68} />
       </mesh>
       {/* Subtle dark center cleft */}
@@ -282,7 +290,7 @@ function CutePouchModel({ palette, opacity, transparent }: CuteModelProps) {
       <RoundedBox
         args={[0.56, 0.82, 0.28]}
         radius={0.075}
-        smoothness={5}
+        smoothness={3}
         position={[0, 0.41, 0]}
         castShadow
         receiveShadow
@@ -400,7 +408,7 @@ function CuteKraftBagModel({ palette, opacity, transparent }: CuteModelProps) {
       <RoundedBox
         args={[0.56, 0.62, 0.32]}
         radius={0.075}
-        smoothness={5}
+        smoothness={3}
         position={[0, 0.31, 0]}
         castShadow
         receiveShadow
@@ -815,18 +823,17 @@ function CuteBottleModel({ palette, opacity, transparent }: CuteModelProps) {
   return (
     <group>
       <mesh position={[0, 0.31, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.235, 0.225, 0.62, 32]} />
-        <meshPhysicalMaterial
+        <cylinderGeometry args={[0.235, 0.225, 0.62, 24]} />
+        <meshStandardMaterial
           color={palette.body}
-          roughness={0.28}
-          clearcoat={0.65}
-          clearcoatRoughness={0.2}
+          roughness={0.22}
+          metalness={0.08}
           opacity={opacity}
           transparent={transparent}
         />
       </mesh>
       <mesh position={[0, 0.31, 0]} castShadow>
-        <cylinderGeometry args={[0.24, 0.24, 0.24, 32]} />
+        <cylinderGeometry args={[0.24, 0.24, 0.24, 24]} />
         <meshStandardMaterial
           color={palette.accent}
           roughness={0.55}
@@ -835,27 +842,27 @@ function CuteBottleModel({ palette, opacity, transparent }: CuteModelProps) {
         />
       </mesh>
       <mesh position={[0, 0.69, 0]} castShadow>
-        <cylinderGeometry args={[0.11, 0.235, 0.16, 32]} />
-        <meshPhysicalMaterial
+        <cylinderGeometry args={[0.11, 0.235, 0.16, 24]} />
+        <meshStandardMaterial
           color={palette.body}
-          roughness={0.28}
-          clearcoat={0.65}
+          roughness={0.22}
+          metalness={0.08}
           opacity={opacity}
           transparent={transparent}
         />
       </mesh>
       <mesh position={[0, 0.83, 0]} castShadow>
-        <cylinderGeometry args={[0.105, 0.11, 0.13, 24]} />
-        <meshPhysicalMaterial
+        <cylinderGeometry args={[0.105, 0.11, 0.13, 20]} />
+        <meshStandardMaterial
           color={palette.body}
-          roughness={0.28}
-          clearcoat={0.65}
+          roughness={0.22}
+          metalness={0.08}
           opacity={opacity}
           transparent={transparent}
         />
       </mesh>
       <mesh position={[0, 0.87, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.11, 0.016, 12, 24]} />
+        <torusGeometry args={[0.11, 0.016, 10, 20]} />
         <meshStandardMaterial
           color={palette.accent}
           roughness={0.5}
@@ -864,7 +871,7 @@ function CuteBottleModel({ palette, opacity, transparent }: CuteModelProps) {
         />
       </mesh>
       <mesh position={[0, 0.94, 0]} castShadow>
-        <cylinderGeometry args={[0.12, 0.115, 0.11, 24]} />
+        <cylinderGeometry args={[0.12, 0.115, 0.11, 20]} />
         <meshStandardMaterial
           color="#d4a373"
           roughness={0.65}
@@ -881,7 +888,7 @@ function CuteJarModel({ palette, opacity, transparent }: CuteModelProps) {
   return (
     <group>
       <mesh position={[0, 0.31, 0]}>
-        <cylinderGeometry args={[0.23, 0.23, 0.56, 28]} />
+        <cylinderGeometry args={[0.23, 0.23, 0.56, 22]} />
         <meshStandardMaterial
           color="#5c351e"
           roughness={0.85}
@@ -890,17 +897,17 @@ function CuteJarModel({ palette, opacity, transparent }: CuteModelProps) {
         />
       </mesh>
       <mesh position={[0, 0.34, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.265, 0.255, 0.68, 32]} />
-        <meshPhysicalMaterial
+        <cylinderGeometry args={[0.265, 0.255, 0.68, 24]} />
+        <meshStandardMaterial
           color="#fffaf3"
           roughness={0.18}
-          clearcoat={0.85}
+          metalness={0.06}
           opacity={opacity < 1 ? opacity * 0.45 : 0.52}
           transparent
         />
       </mesh>
       <mesh position={[0, 0.34, 0]} castShadow>
-        <cylinderGeometry args={[0.27, 0.27, 0.22, 32]} />
+        <cylinderGeometry args={[0.27, 0.27, 0.22, 24]} />
         <meshStandardMaterial
           color={palette.body}
           roughness={0.55}
@@ -909,7 +916,7 @@ function CuteJarModel({ palette, opacity, transparent }: CuteModelProps) {
         />
       </mesh>
       <mesh position={[0, 0.34, 0]}>
-        <cylinderGeometry args={[0.273, 0.273, 0.06, 32]} />
+        <cylinderGeometry args={[0.273, 0.273, 0.06, 24]} />
         <meshStandardMaterial
           color={palette.accent}
           roughness={0.5}
@@ -918,7 +925,7 @@ function CuteJarModel({ palette, opacity, transparent }: CuteModelProps) {
         />
       </mesh>
       <mesh position={[0, 0.72, 0]} castShadow>
-        <cylinderGeometry args={[0.255, 0.26, 0.1, 32]} />
+        <cylinderGeometry args={[0.255, 0.26, 0.1, 24]} />
         <meshStandardMaterial
           color="#dba876"
           roughness={0.58}
@@ -927,7 +934,7 @@ function CuteJarModel({ palette, opacity, transparent }: CuteModelProps) {
         />
       </mesh>
       <mesh position={[0, 0.81, 0]} castShadow>
-        <sphereGeometry args={[0.07, 18, 18]} />
+        <sphereGeometry args={[0.07, 14, 14]} />
         <meshStandardMaterial
           color={palette.body}
           roughness={0.5}
