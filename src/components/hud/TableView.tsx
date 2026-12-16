@@ -1,0 +1,257 @@
+import { Download, Pencil, Trash2, RotateCcw } from 'lucide-react';
+import {
+  computeShelfLife,
+  statusLabel,
+  type CoffeeProduct,
+} from '../../types/coffee';
+
+interface TableViewProps {
+  products: CoffeeProduct[];
+  selectedId: string | null;
+  isEditMode: boolean;
+  isLive: boolean;
+  onSelect: (product: CoffeeProduct) => void;
+  onEdit: (product: CoffeeProduct) => void;
+  onDelete: (product: CoffeeProduct) => void;
+  onResetDemo: () => void;
+}
+
+function escapeCsvCell(value: string | number): string {
+  const str = String(value ?? '');
+  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function exportProductsToCsv(products: CoffeeProduct[]) {
+  const headers = [
+    'id',
+    'product_name',
+    'batch_code',
+    'packaging_type',
+    'weight',
+    'price',
+    'origin',
+    'roast_process',
+    'taste',
+    'storage_condition',
+    'shelf_date',
+    'shelf_life_days',
+    'status',
+    'elapsed',
+    'shelf_name',
+    'shelf_row',
+    'shelf_slot',
+    'remarks',
+    'updated_by',
+    'updated_at',
+  ];
+
+  const rows = products.map((p) => {
+    const metrics = computeShelfLife(p.shelf_date, p.shelf_life_days);
+    return [
+      p.id,
+      p.product_name,
+      p.batch_code,
+      p.packaging_type,
+      p.weight,
+      p.price,
+      p.origin,
+      p.roast_process,
+      p.taste,
+      p.storage_condition,
+      p.shelf_date,
+      p.shelf_life_days,
+      statusLabel(metrics.status),
+      metrics.formattedElapsed,
+      p.shelf_name || 'Main Shelf',
+      p.shelf_row,
+      p.shelf_slot,
+      p.remarks,
+      p.updated_by,
+      p.updated_at,
+    ]
+      .map(escapeCsvCell)
+      .join(',');
+  });
+
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `sensory_shelf_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function TableView({
+  products,
+  selectedId,
+  isEditMode,
+  isLive,
+  onSelect,
+  onEdit,
+  onDelete,
+  onResetDemo,
+}: TableViewProps) {
+  return (
+    <div className="flex h-full w-full flex-col bg-[#f6eee2] pt-14">
+      {/* Sub-header toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-900/10 bg-[#fffbf5]/70 px-6 py-3.5">
+        <div>
+          <h2 className="text-sm font-bold text-stone-800">
+            R&amp;D Sample Ledger (2D Spreadsheet View)
+          </h2>
+          <p className="text-xs text-stone-500">
+            Click any row to inspect full details and live shelf-life timer
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {!isLive && (
+            <button
+              onClick={onResetDemo}
+              className="flex items-center gap-1.5 rounded-xl border border-amber-900/12 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-amber-50"
+              title="Reset local demo dataset"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset Demo Data
+            </button>
+          )}
+          <button
+            onClick={() => exportProductsToCsv(products)}
+            className="flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-amber-500"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV / Excel
+          </button>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="flex-1 overflow-auto px-6 py-4">
+        <div className="overflow-hidden rounded-2xl border border-amber-900/10 bg-white shadow-sm">
+          <table className="w-full min-w-[980px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-amber-900/10 bg-[#faf4eb] text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                <th className="px-4 py-3">Pos</th>
+                <th className="px-4 py-3">Product &amp; Batch</th>
+                <th className="px-4 py-3">Object</th>
+                <th className="px-4 py-3">Weight</th>
+                <th className="px-4 py-3">Price</th>
+                <th className="px-4 py-3">Origin</th>
+                <th className="px-4 py-3">Taste Profile</th>
+                <th className="px-4 py-3">Storage</th>
+                <th className="px-4 py-3">Shelf Time</th>
+                <th className="px-4 py-3">Status</th>
+                {isEditMode && <th className="px-4 py-3 text-right">Actions</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-amber-900/8">
+              {products.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={isEditMode ? 11 : 10}
+                    className="px-4 py-12 text-center text-sm text-stone-400"
+                  >
+                    No coffee samples match your current filters.
+                  </td>
+                </tr>
+              ) : (
+                products.map((p) => {
+                  const metrics = computeShelfLife(p.shelf_date, p.shelf_life_days);
+                  const isSelected = selectedId === p.id;
+                  const statusClasses = {
+                    fresh: 'bg-emerald-50 text-emerald-700 border-emerald-600/25',
+                    check_soon: 'bg-amber-50 text-amber-700 border-amber-600/25',
+                    expired: 'bg-red-50 text-red-700 border-red-600/25',
+                  }[metrics.status];
+
+                  return (
+                    <tr
+                      key={p.id}
+                      onClick={() => onSelect(p)}
+                      className={`cursor-pointer transition ${
+                        isSelected
+                          ? 'bg-amber-50/90'
+                          : 'hover:bg-[#faf4eb]/70'
+                      }`}
+                    >
+                      <td className="px-4 py-3 font-mono-tech text-stone-500">
+                        <span className="block font-sans text-[11px] font-medium text-stone-700">
+                          {p.shelf_name || 'Main Shelf'}
+                        </span>
+                        R{p.shelf_row}·S{p.shelf_slot}
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-stone-800">{p.product_name}</p>
+                        <p className="font-mono-tech text-[11px] text-stone-400">
+                          {p.batch_code || '—'}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 capitalize text-stone-600">
+                        {p.packaging_type}
+                      </td>
+                      <td className="px-4 py-3 font-mono-tech text-stone-600">
+                        {p.weight || '—'}
+                      </td>
+                      <td className="px-4 py-3 font-mono-tech font-semibold text-amber-700">
+                        {p.price || '—'}
+                      </td>
+                      <td className="max-w-[140px] truncate px-4 py-3 text-stone-600">
+                        {p.origin || '—'}
+                      </td>
+                      <td className="max-w-[200px] truncate px-4 py-3 text-stone-500">
+                        {p.taste || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-stone-600">
+                        {p.storage_condition}
+                      </td>
+                      <td className="px-4 py-3 font-mono-tech text-stone-800">
+                        {metrics.formattedElapsed}
+                        <span className="block text-[10px] text-stone-400">
+                          {metrics.formattedRemaining}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusClasses}`}
+                        >
+                          {statusLabel(metrics.status)}
+                        </span>
+                      </td>
+                      {isEditMode && (
+                        <td
+                          className="px-4 py-3 text-right"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              onClick={() => onEdit(p)}
+                              className="rounded-lg p-1.5 text-stone-500 hover:bg-amber-100 hover:text-amber-700"
+                              title="Edit"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              onClick={() => onDelete(p)}
+                              className="rounded-lg p-1.5 text-stone-500 hover:bg-red-50 hover:text-red-600"
+                              title="Delete"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
